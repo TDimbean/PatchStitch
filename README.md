@@ -1,6 +1,6 @@
 # Material Atlas Studio
 
-A native Rust desktop editor for building edge-only texture atlases from material maps. The app uses the AtlasChonker icon artwork in the window and embeds the supplied ICO in Windows executables built with the Windows SDK resource compiler. It supports Albedo plus independently supplied or derived Height, Roughness, Normal, and Metallic maps.
+A native Rust desktop editor for building edge-only texture atlases from material maps. It supports Albedo plus independently supplied or derived Height, Roughness, Normal, and Metallic maps.
 
 ## Run
 
