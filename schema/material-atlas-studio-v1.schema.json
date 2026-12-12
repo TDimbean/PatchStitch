@@ -1,0 +1,255 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Material Atlas Studio export manifest v1",
+  "description": "Geometry and provenance for an edge-only material atlas.",
+  "type": "object",
+  "required": ["schema", "schema_version", "atlas_name", "atlas_size_px", "coordinate_system", "maps", "layout_image", "packing", "generation", "materials", "warnings"],
+  "properties": {
+    "schema": { "const": "material-atlas-studio/v1" },
+    "schema_version": { "const": 1 },
+    "atlas_name": { "type": "string", "minLength": 1 },
+    "atlas_size_px": {
+      "type": "object",
+      "required": ["width", "height"],
+      "properties": {
+        "width": { "type": "integer", "minimum": 1 },
+        "height": { "type": "integer", "minimum": 1 }
+      },
+      "additionalProperties": false
+    },
+    "coordinate_system": {
+      "type": "object",
+      "required": ["pixel_origin", "pixel_bounds", "uv_origin", "uv_bounds", "rotation_direction"],
+      "properties": {
+        "pixel_origin": { "const": "top_left" },
+        "pixel_bounds": { "const": "half_open" },
+        "uv_origin": { "const": "top_left" },
+        "uv_bounds": { "const": "inclusive_endpoints_of_half_open_pixel_extent" },
+        "rotation_direction": { "const": "clockwise" }
+      },
+      "additionalProperties": false
+    },
+    "maps": {
+      "type": "object",
+      "required": ["albedo"],
+      "properties": {
+        "albedo": { "$ref": "#/$defs/albedo_map" },
+        "height": { "$ref": "#/$defs/scalar_map" },
+        "roughness": { "$ref": "#/$defs/scalar_map" },
+        "normal": { "$ref": "#/$defs/normal_map" },
+        "metallic": { "$ref": "#/$defs/scalar_map" }
+      },
+      "additionalProperties": false
+    },
+    "layout_image": { "type": "string", "minLength": 1 },
+    "packing": { "$ref": "#/$defs/packing" },
+    "generation": { "$ref": "#/$defs/generation" },
+    "materials": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/material" }
+    },
+    "warnings": {
+      "type": "array",
+      "items": { "type": "string" }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "rect": {
+      "type": "object",
+      "required": ["x", "y", "width", "height"],
+      "properties": {
+        "x": { "type": "integer", "minimum": 0 },
+        "y": { "type": "integer", "minimum": 0 },
+        "width": { "type": "integer", "minimum": 1 },
+        "height": { "type": "integer", "minimum": 1 }
+      },
+      "additionalProperties": false
+    },
+    "uv": {
+      "type": "object",
+      "required": ["u0", "v0", "u1", "v1"],
+      "properties": {
+        "u0": { "type": "number", "minimum": 0, "maximum": 1 },
+        "v0": { "type": "number", "minimum": 0, "maximum": 1 },
+        "u1": { "type": "number", "minimum": 0, "maximum": 1 },
+        "v1": { "type": "number", "minimum": 0, "maximum": 1 }
+      },
+      "additionalProperties": false
+    },
+    "albedo_map": {
+      "type": "object",
+      "required": ["file", "encoding", "semantic"],
+      "properties": {
+        "file": { "type": "string", "minLength": 1 },
+        "encoding": { "const": "rgba8" },
+        "semantic": { "const": "srgb_color_alpha" }
+      },
+      "additionalProperties": false
+    },
+    "scalar_map": {
+      "type": "object",
+      "required": ["file", "encoding", "semantic"],
+      "properties": {
+        "file": { "type": "string", "minLength": 1 },
+        "encoding": { "const": "rgba8" },
+        "semantic": { "const": "linear_scalar_rgb_with_alpha" }
+      },
+      "additionalProperties": false
+    },
+    "normal_map": {
+      "type": "object",
+      "required": ["file", "encoding", "semantic", "y_convention"],
+      "properties": {
+        "file": { "type": "string", "minLength": 1 },
+        "encoding": { "const": "rgba8" },
+        "semantic": { "const": "linear_tangent_normal_alpha" },
+        "y_convention": { "const": "opengl_positive_y" }
+      },
+      "additionalProperties": false
+    },
+    "pbr_relief_parameters": {
+      "type": "object",
+      "required": ["relief_strength"],
+      "properties": {
+        "relief_strength": { "type": "number", "minimum": 0.1, "maximum": 5.0 }
+      },
+      "additionalProperties": false
+    },
+    "pbr_noise_parameters": {
+      "type": "object",
+      "required": ["noise_depth"],
+      "properties": {
+        "noise_depth": { "type": "number", "minimum": 0, "maximum": 1 }
+      },
+      "additionalProperties": false
+    },
+    "source": {
+      "type": "object",
+      "required": ["filename", "width_px", "height_px", "has_alpha", "icc_profile_present", "format", "sha256"],
+      "properties": {
+        "filename": { "type": "string", "minLength": 1 },
+        "width_px": { "type": "integer", "minimum": 1 },
+        "height_px": { "type": "integer", "minimum": 1 },
+        "has_alpha": { "type": "boolean" },
+        "icc_profile_present": { "type": ["boolean", "null"] },
+        "format": { "type": "string", "minLength": 1 },
+        "sha256": { "type": "string", "minLength": 64, "maxLength": 64 },
+        "normal_y_convention": { "enum": ["opengl_positive_y", "directx_negative_y"] }
+      },
+      "additionalProperties": false
+    },
+    "material": {
+      "type": "object",
+      "required": ["id", "name", "description", "importance", "source_maps", "seamless_source", "rect_px", "uv_bounds", "uv_inset_bounds", "rotation_cw_degrees", "aspect_error_fraction", "source_to_atlas_uv_transform", "pixel_area", "map_provenance"],
+      "properties": {
+        "id": { "type": "integer", "minimum": 1 },
+        "name": { "type": "string", "minLength": 1 },
+        "description": { "type": "string" },
+        "importance": { "type": "integer", "minimum": 1 },
+        "source_maps": {
+          "type": "object",
+          "required": ["albedo"],
+          "properties": {
+            "albedo": { "$ref": "#/$defs/source" },
+            "height": { "$ref": "#/$defs/source" },
+            "roughness": { "$ref": "#/$defs/source" },
+            "normal": { "$ref": "#/$defs/source" },
+            "metallic": { "$ref": "#/$defs/source" }
+          },
+          "additionalProperties": false
+        },
+        "seamless_source": { "type": "boolean" },
+        "rect_px": { "$ref": "#/$defs/rect" },
+        "uv_bounds": { "$ref": "#/$defs/uv" },
+        "uv_inset_bounds": { "$ref": "#/$defs/uv" },
+        "rotation_cw_degrees": { "enum": [0, 90] },
+        "aspect_error_fraction": { "type": "number", "minimum": 0 },
+        "source_to_atlas_uv_transform": {
+          "type": "object",
+          "required": ["description", "rotation_cw_degrees"],
+          "properties": {
+            "description": { "const": "source uv [0,1] maps to the patch in the stated rotation" },
+            "rotation_cw_degrees": { "enum": [0, 90] }
+          },
+          "additionalProperties": false
+        },
+        "pixel_area": { "type": "integer", "minimum": 1 },
+        "map_provenance": {
+          "type": "object",
+          "required": ["albedo"],
+          "properties": {
+            "albedo": { "const": "user_supplied" },
+            "height": { "enum": ["user_supplied", "awesomebump_estimate"] },
+            "roughness": { "enum": ["user_supplied", "awesomebump_estimate"] },
+            "normal": { "enum": ["user_supplied", "awesomebump_estimate"] },
+            "metallic": { "enum": ["user_supplied", "awesomebump_estimate"] }
+          },
+          "additionalProperties": false
+        },
+        "pbr_parameters": {
+          "type": "object",
+          "properties": {
+            "height": { "$ref": "#/$defs/pbr_relief_parameters" },
+            "normal": { "$ref": "#/$defs/pbr_relief_parameters" },
+            "roughness": { "$ref": "#/$defs/pbr_noise_parameters" },
+            "metallic": { "$ref": "#/$defs/pbr_noise_parameters" }
+          },
+          "additionalProperties": false
+        },
+        "albedo_ai": {
+          "type": "object",
+          "required": ["backend", "factor", "creativity", "alpha_source"],
+          "properties": {
+            "backend": { "const": "kandinsky_imagesr_2_0" },
+            "factor": { "enum": [1, 2, 4] },
+            "creativity": { "type": "integer", "minimum": 0, "maximum": 8 },
+            "alpha_source": { "const": "original_albedo_resampled_in_rust" }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "packing": {
+      "type": "object",
+      "required": ["mode", "padding_px", "used_pixels", "unused_pixels", "unused_regions_px", "coverage_fraction", "sampling_warning", "layout_warnings", "max_aspect_error_fraction", "layout_seed", "optimizer_version", "candidates_tested"],
+      "properties": {
+        "mode": { "const": "edge_only" },
+        "padding_px": { "const": 0 },
+        "used_pixels": { "type": "integer", "minimum": 1 },
+        "unused_pixels": { "type": "integer", "minimum": 0 },
+        "unused_regions_px": { "type": "array", "items": { "$ref": "#/$defs/rect" } },
+        "coverage_fraction": { "type": "number", "minimum": 0, "maximum": 1 },
+        "sampling_warning": { "type": "string", "minLength": 1 },
+        "layout_warnings": { "type": "array", "items": { "type": "string" } },
+        "max_aspect_error_fraction": { "type": "number", "minimum": 0 },
+        "layout_seed": { "type": "integer", "minimum": 0 },
+        "optimizer_version": { "type": "string", "minLength": 1 },
+        "candidates_tested": { "type": "integer", "minimum": 1 },
+        "score": { "type": "number", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "generation": {
+      "type": "object",
+      "required": ["application_version", "resizer", "resizer_alpha_mode", "periodic_by_material", "upscaler", "pbr_engine"],
+      "properties": {
+        "application_version": { "type": "string", "minLength": 1 },
+        "resizer": { "enum": ["built_in_lanczos3", "built_in_bicubic", "built_in_nearest"] },
+        "resizer_alpha_mode": { "enum": ["premultiplied", "exact_nearest"] },
+        "periodic_by_material": { "type": "boolean" },
+        "upscaler": { "type": "string", "minLength": 1 },
+        "pbr_engine": { "type": ["string", "null"] },
+        "pbr_engine_version": { "type": "string", "minLength": 1 },
+        "ai_source_revision": { "type": "string", "minLength": 40, "maxLength": 40 },
+        "pbr_engine_source_revision": { "type": "string", "minLength": 1 },
+        "pbr_preset": { "type": "string", "minLength": 1 },
+        "missing_map_generation_source": { "type": "string", "minLength": 1 },
+        "derived_map_policy": { "type": "string", "minLength": 1 }
+      },
+      "additionalProperties": false
+    }
+  }
+}

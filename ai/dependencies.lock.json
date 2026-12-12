@@ -1,0 +1,157 @@
+{
+  "schema_version": 1,
+  "source_archive": {
+    "repository": "https://github.com/kandinskylab/kandinsky-image-sr",
+    "revision": "908daa1a26cf942b1ecb06a0b02cab5776e39bb6",
+    "dependency_version": "Kandinsky ImageSR 1.1.3",
+    "destination": "kandinsky-image-sr-908daa1a26cf942b1ecb06a0b02cab5776e39bb6.tar.gz",
+    "url": "https://github.com/kandinskylab/kandinsky-image-sr/archive/908daa1a26cf942b1ecb06a0b02cab5776e39bb6.tar.gz",
+    "sha256": "c0956cb2e3dba07d8f5b9f7a5bb0af8f318960e350c72c363dd289c75a125d01",
+    "bytes": 2633032,
+    "license": "MIT"
+  },
+  "bundled_wheel": {
+    "source_revision": "908daa1a26cf942b1ecb06a0b02cab5776e39bb6",
+    "dependency_version": "Kandinsky ImageSR 1.1.3",
+    "destination": "kandinsky_image_sr-1.1.3-py3-none-any.whl",
+    "sha256": "27eff245f32558c6beaa8999e1c6b64fa4929de1a0c1e24422284ef49cde319c",
+    "bytes": 23432,
+    "license": "MIT"
+  },
+  "models": [
+    {
+      "id": "gguf-q8-0",
+      "repository": "https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0-GGUF",
+      "revision": "a7404c7cee2ea0d3dc216dd181102543dc906f5c",
+      "dependency_version": "Kandinsky ImageSR 2.0",
+      "artifacts": [
+        {
+          "destination": "model_index.json",
+          "url": "https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0-GGUF/resolve/a7404c7cee2ea0d3dc216dd181102543dc906f5c/model_index.json",
+          "sha256": "30b0f0c5820935680b243b3b1e388cc57db06f2cfa2d41f091ebcb99b29bbab7",
+          "bytes": 477,
+          "license": "MIT"
+        },
+        {
+          "destination": "transformer/config.json",
+          "url": "https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0-GGUF/resolve/a7404c7cee2ea0d3dc216dd181102543dc906f5c/transformer/config.json",
+          "sha256": "6ea93df1a9e2279ca858862bbe1b03b1c3fa4568c1c26961022005b0b550bf9f",
+          "bytes": 737,
+          "license": "MIT"
+        },
+        {
+          "destination": "vae/config.json",
+          "url": "https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0-GGUF/resolve/a7404c7cee2ea0d3dc216dd181102543dc906f5c/vae/config.json",
+          "sha256": "d37d708148a6d63f00080f2e9ab67904de8a52cb75b2601b1ca9dbd3674850a1",
+          "bytes": 824,
+          "license": "Apache-2.0"
+        },
+        {
+          "destination": "vae/diffusion_pytorch_model.safetensors",
+          "url": "https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0-GGUF/resolve/a7404c7cee2ea0d3dc216dd181102543dc906f5c/vae/diffusion_pytorch_model.safetensors",
+          "sha256": "f5b59a26851551b67ae1fe58d32e76486e1e812def4696a4bea97f16604d40a3",
+          "bytes": 167666902,
+          "license": "Apache-2.0"
+        },
+        {
+          "destination": "Kandinsky-ImageSR-2.0-x1-Q8_0.gguf",
+          "url": "https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0-GGUF/resolve/a7404c7cee2ea0d3dc216dd181102543dc906f5c/Kandinsky-ImageSR-2.0-x1-Q8_0.gguf",
+          "sha256": "4e56a9da4e37f0114283d2a62bdcf240a7047a3e2252d9fd73568b8f4aff5ac7",
+          "bytes": 4243504000,
+          "license": "MIT"
+        }
+      ]
+    },
+    {
+      "id": "bf16",
+      "repository": "https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0",
+      "revision": "44f95143faaac940723baba66e82ad01e8f0cba7",
+      "dependency_version": "Kandinsky ImageSR 2.0",
+      "artifacts": [
+        {
+          "destination": "model_index.json",
+          "url": "https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0/resolve/44f95143faaac940723baba66e82ad01e8f0cba7/model_index.json",
+          "sha256": "30b0f0c5820935680b243b3b1e388cc57db06f2cfa2d41f091ebcb99b29bbab7",
+          "bytes": 477,
+          "license": "MIT"
+        },
+        {
+          "destination": "transformer/config.json",
+          "url": "https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0/resolve/44f95143faaac940723baba66e82ad01e8f0cba7/transformer/config.json",
+          "sha256": "6ea93df1a9e2279ca858862bbe1b03b1c3fa4568c1c26961022005b0b550bf9f",
+          "bytes": 737,
+          "license": "MIT"
+        },
+        {
+          "destination": "vae/config.json",
+          "url": "https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0/resolve/44f95143faaac940723baba66e82ad01e8f0cba7/vae/config.json",
+          "sha256": "d37d708148a6d63f00080f2e9ab67904de8a52cb75b2601b1ca9dbd3674850a1",
+          "bytes": 824,
+          "license": "Apache-2.0"
+        },
+        {
+          "destination": "vae/diffusion_pytorch_model.safetensors",
+          "url": "https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0/resolve/44f95143faaac940723baba66e82ad01e8f0cba7/vae/diffusion_pytorch_model.safetensors",
+          "sha256": "f5b59a26851551b67ae1fe58d32e76486e1e812def4696a4bea97f16604d40a3",
+          "bytes": 167666902,
+          "license": "Apache-2.0"
+        },
+        {
+          "destination": "transformer/diffusion_pytorch_model.safetensors",
+          "url": "https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0/resolve/44f95143faaac940723baba66e82ad01e8f0cba7/transformer/diffusion_pytorch_model.safetensors",
+          "sha256": "ec04f8d456b197bb0281d0ea7bb263f096d4ba3899233fa5c2ff8aceea8796af",
+          "bytes": 7929931224,
+          "license": "MIT"
+        }
+      ]
+    }
+  ],
+  "python_distributions": [
+    {
+      "platform": "windows-x86_64",
+      "repository": "https://github.com/astral-sh/python-build-standalone",
+      "revision": "20260924",
+      "dependency_version": "CPython 3.12.14",
+      "destination": "cpython-3.12.14+20260924-x86_64-pc-windows-msvc-install_only_stripped.tar.gz",
+      "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20260924/cpython-3.12.14%2B20260924-x86_64-pc-windows-msvc-install_only_stripped.tar.gz",
+      "sha256": "c5bf8edfe858c1df9891be498b5bbc8761d383df5b9790658b088fea4870433a",
+      "bytes": 22052624,
+      "license": "Python-2.0"
+    },
+    {
+      "platform": "linux-x86_64",
+      "repository": "https://github.com/astral-sh/python-build-standalone",
+      "revision": "20260924",
+      "dependency_version": "CPython 3.12.14",
+      "destination": "cpython-3.12.14+20260924-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz",
+      "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20260924/cpython-3.12.14%2B20260924-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz",
+      "sha256": "269b2c99e4db15b242bf01832f4fea1e8f1a664f273cff519393f296e9820b41",
+      "bytes": 34270188,
+      "license": "Python-2.0"
+    }
+  ],
+  "runtime_managers": [
+    {
+      "platform": "windows-x86_64",
+      "repository": "https://github.com/astral-sh/uv",
+      "revision": "0.12.9",
+      "dependency_version": "uv 0.12.9",
+      "destination": "uv-x86_64-pc-windows-msvc.zip",
+      "url": "https://github.com/astral-sh/uv/releases/download/0.12.9/uv-x86_64-pc-windows-msvc.zip",
+      "sha256": "ddbfcee1ac615a0499f6aa97b5ec8ebdf3ee4a7714a48055ec2ba0030e3cf810",
+      "bytes": 16895034,
+      "license": "MIT OR Apache-2.0"
+    },
+    {
+      "platform": "linux-x86_64",
+      "repository": "https://github.com/astral-sh/uv",
+      "revision": "0.12.9",
+      "dependency_version": "uv 0.12.9",
+      "destination": "uv-x86_64-unknown-linux-gnu.tar.gz",
+      "url": "https://github.com/astral-sh/uv/releases/download/0.12.9/uv-x86_64-unknown-linux-gnu.tar.gz",
+      "sha256": "ec7a99cd05e0cd7f80243f135ce1361c76835cb0ee60055d14d20eba8eba1460",
+      "bytes": 19423276,
+      "license": "MIT OR Apache-2.0"
+    }
+  ]
+}

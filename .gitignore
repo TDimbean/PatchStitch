@@ -1,0 +1,8 @@
+/target/
+/.cargo-home/
+/.research/
+/ai/runtime/.venv/
+__pycache__/
+*.atlasproj.tmp
+.atlas-studio-*.tmp
+

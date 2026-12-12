@@ -1,0 +1,415 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 59d4f47..f11ec46 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -4,6 +4,15 @@ project(awesomebump)
+ set(CMAKE_INCLUDE_CURRENT_DIR ON)
+ set(CMAKE_AUTOMOC ON)
+ set(CMAKE_AUTOUIC ON)
++include_directories(
++  "${CMAKE_SOURCE_DIR}/Sources"
++  "${CMAKE_SOURCE_DIR}/Sources/include"
++  "${CMAKE_SOURCE_DIR}/Sources/properties"
++  "${CMAKE_SOURCE_DIR}/Sources/utils"
++  "${CMAKE_SOURCE_DIR}/Sources/utils/contextinfo"
++  "${CMAKE_SOURCE_DIR}/Sources/utils/QtnProperty"
++  "${CMAKE_SOURCE_DIR}/Sources/utils/QtnProperty/Core"
++  "${CMAKE_SOURCE_DIR}/Sources/utils/QtnProperty/PropertyWidget")
+ 
+ # This is the default install directory prefix for external resources
+ # from the source's Bin/ directory
+@@ -37,6 +46,7 @@ find_package(Qt5Widgets REQUIRED)
+ find_package(Qt5OpenGL REQUIRED)
+ find_package(Qt5Gui REQUIRED)
+ find_package(Qt5DBus REQUIRED)
++find_package(Qt5Script REQUIRED)
+ find_package(OpenGL REQUIRED)
+ 
+ # Including support for OpenGL 3.3.0
+@@ -50,7 +60,8 @@ add_definitions(${Qt5Widgets_DEFINITIONS} -DRESOURCE_BASE="${RESOURCE_BASE}/")
+ qt5_wrap_ui(UI_HEADERS Sources/allaboutdialog.ui Sources/dialogheightcalculator.ui Sources/dialoglogger.ui
+     Sources/dialogshortcuts.ui Sources/formimageprop.ui
+     Sources/formmaterialindicesmanager.ui Sources/formsettingscontainer.ui Sources/formsettingsfield.ui
+-    Sources/mainwindow.ui Sources/dockwidget3dsettings.ui)
++    Sources/mainwindow.ui Sources/dockwidget3dsettings.ui
++    Sources/properties/Dialog3DGeneralSettings.ui Sources/formimagebatch.ui)
+ qt5_add_resources(UI_RESOURCES Sources/content.qrc)
+ 
+ set(CMAKE_CXX_FLAGS "${Qt5Widgets_EXECUTABLE_COMPILE_FLAGS}")
+@@ -66,21 +77,40 @@ set(AwesomeBump_SRCS
+     Sources/formmaterialindicesmanager.cpp Sources/formsettingscontainer.cpp
+     Sources/formsettingsfield.cpp Sources/glimageeditor.cpp Sources/glwidget.cpp
+     Sources/glwidgetbase.cpp Sources/mainwindow.cpp Sources/main.cpp
+-    Sources/dockwidget3dsettings.cpp) 
++    Sources/formimagebatch.cpp
++    Sources/properties/Dialog3DGeneralSettings.cpp
++    Sources/properties/propertydelegateabfloatslider.cpp
++    Sources/properties/PropertyABColor.cpp
++    Sources/properties/PropertyDelegateABColor.cpp
++    Sources/utils/DebugMetricsMonitor.cpp
++    Sources/utils/glslshaderparser.cpp
++    Sources/utils/glslparsedshadercontainer.cpp
++    Sources/utils/contextinfo/contextwidget.cpp
++    Sources/utils/contextinfo/renderwindow.cpp
++    Sources/dockwidget3dsettings.cpp
++    Sources/properties/Filter3DBloom.peg.cpp
++    Sources/properties/Filter3DDOF.peg.cpp
++    Sources/properties/Filter3DLensFlares.peg.cpp
++    Sources/properties/Filter3DToneMapping.peg.cpp
++    Sources/properties/Filters3D.peg.cpp
++    Sources/properties/GLSLParsedFragShader.peg.cpp
++    Sources/properties/ImageProperties.peg.cpp)
+ # Check for QtnProperty (required)
+ if(EXISTS "${CMAKE_SOURCE_DIR}/Sources/utils/QtnProperty/QtnPropertyUnity.cpp")
+- set(AwesomeBump_SRCS
++ list(APPEND AwesomeBump_SRCS
+  	Sources/utils/QtnProperty/QtnPropertyUnity.cpp)
+  # choose QtnPeg binary
++ if(NOT QTNPEG)
+  if(APPLE)
+ 	 set(QTNPEG "${CMAKE_SOURCE_DIR}/Sources/utils/QtnProperty/bin-osx/QtnPEG")
+  elseif(LINUX)
+ 	 set(QTNPEG "${CMAKE_SOURCE_DIR}/Sources/utils/QtnProperty/bin-linux/QtnPEG")
+  elseif(WIN32)
+-	 set(QTNPEG "${CMAKE_SOURCE_DIR}/Sources/utils/QtnProperty/bin-win/QtnPEG")
++ 	 set(QTNPEG "${CMAKE_SOURCE_DIR}/Sources/utils/QtnProperty/bin-win/QtnPEG.exe")
+  else()
+ 	message(FATAL_ERROR "Cannot find QtnPEG binary for this platform.")
+  endif()
++ endif()
+  if(NOT EXISTS "${QTNPEG}")
+ 	message(FATAL_ERROR "Binary of QtnPEG not found.")
+  endif()
+@@ -111,8 +141,13 @@ endif()
+ 
+ # Configure the linker and finalize binary compilation
+ add_executable(awesomebump ${AwesomeBump_SRCS} ${UI_HEADERS} ${UI_RESOURCES} Sources/resources/icons/icon.icns)
+-target_link_libraries(awesomebump Qt5::Core Qt5::DBus Qt5::Gui Qt5::Widgets Qt5::OpenGL
+-    GL)
++file(GLOB_RECURSE QtnProperty_HEADERS CONFIGURE_DEPENDS
++  "${CMAKE_SOURCE_DIR}/Sources/utils/QtnProperty/Core/*.h"
++  "${CMAKE_SOURCE_DIR}/Sources/utils/QtnProperty/PropertyWidget/*.h")
++target_sources(awesomebump PRIVATE ${QtnProperty_HEADERS})
++target_compile_definitions(awesomebump PRIVATE VERSION_STRING="5.1" HAVE_QTNPROP STATICLIB QTN_PE_CORE_LIBRARY QTN_PE_PROPERTYWIDGET_LIBRARY)
++target_link_libraries(awesomebump Qt5::Core Qt5::DBus Qt5::Gui Qt5::Widgets Qt5::OpenGL Qt5::Script
++    OpenGL::GL)
+ 
+ # Create an install target for "Release" builds using custom or default binary and
+ # resource file paths
+diff --git a/Sources/allaboutdialog.cpp b/Sources/allaboutdialog.cpp
+index 0e58914..b1cb919 100644
+--- a/Sources/allaboutdialog.cpp
++++ b/Sources/allaboutdialog.cpp
+@@ -2,7 +2,6 @@
+ #include <QGLWidget>
+ #include <QtOpenGL>
+ #include <QDebug>
+-#include "contextwidget.h"
+ #include "allaboutdialog.h"
+ #include "ui_allaboutdialog.h"
+ #include "CommonObjects.h"
+diff --git a/Sources/glimageeditor.cpp b/Sources/glimageeditor.cpp
+index f855724..e19d98e 100644
+--- a/Sources/glimageeditor.cpp
++++ b/Sources/glimageeditor.cpp
+@@ -125,6 +125,15 @@ QSize GLImage::sizeHint() const
+     return QSize(500, 400);
+ }
+ 
++bool GLImage::initializeForAtlas()
++{
++    if (!isValid()) return false;
++    makeCurrent();
++    initializeGL();
++    resizeGL(qMax(1, width()), qMax(1, height()));
++    return program != NULL;
++}
++
+ void GLImage::initializeGL()
+ {
+ 
+diff --git a/Sources/glimageeditor.h b/Sources/glimageeditor.h
+index cbd251b..14153cc 100644
+--- a/Sources/glimageeditor.h
++++ b/Sources/glimageeditor.h
+@@ -89,6 +89,7 @@ public:
+     ConversionType getConversionType();
+     void updateCornersPosition(QVector2D dc1,QVector2D dc2,QVector2D dc3,QVector2D dc4);
+     void render();
++    bool initializeForAtlas();
+ 
+ 
+     FBOImageProporties* targetImageDiffuse;
+diff --git a/Sources/main.cpp b/Sources/main.cpp
+index 108f4d0..277ef9e 100644
+--- a/Sources/main.cpp
++++ b/Sources/main.cpp
+@@ -43,7 +43,14 @@
+ #include <QMessageBox>
+ #include <QGLFormat>
+ #include <QSurfaceFormat>
++#include <QJsonArray>
++#include <QJsonDocument>
++#include <QJsonObject>
++#include <QJsonParseError>
+ #include <QtDebug>
++#include <iostream>
++#include <cmath>
++#include <string>
+ 
+ #include "mainwindow.h"
+ #include "glimageeditor.h"
+@@ -210,6 +217,119 @@ bool checkOpenGL(){
+ extern void regABSliderDelegates();
+ extern void regABColorDelegates();
+ 
++static void atlasReply(const QJsonObject &object)
++{
++    const QByteArray bytes = QJsonDocument(object).toJson(QJsonDocument::Compact);
++    fwrite(bytes.constData(), 1, size_t(bytes.size()), stdout);
++    fputc('\n', stdout);
++    fflush(stdout);
++}
++
++static void atlasError(const QString &requestId, const QString &message)
++{
++    QJsonObject response;
++    response["type"] = "error";
++    response["protocol_version"] = 2;
++    response["request_id"] = requestId;
++    response["message"] = message;
++    atlasReply(response);
++}
++
++static int atlasWorker()
++{
++    MainWindow window;
++    window.setAttribute(Qt::WA_DontShowOnScreen, true);
++    window.initializeApp();
++    QString error;
++    if (!window.atlasInitialize(&error)) {
++        atlasError(QString(), error);
++        return 2;
++    }
++    QJsonObject ready;
++    ready["type"] = "ready";
++    ready["protocol_version"] = 2;
++    ready["helper_version"] = "2";
++    ready["engine"] = "AwesomeBump";
++    ready["engine_version"] = "5.1";
++    ready["source_revision"] = "f9fad16e066e366636dad05cb4c53c9e0aa2d729";
++    atlasReply(ready);
++
++    std::string line;
++    while (std::getline(std::cin, line)) {
++        QJsonParseError parseError;
++        const QJsonDocument document = QJsonDocument::fromJson(QByteArray::fromStdString(line), &parseError);
++        if (parseError.error != QJsonParseError::NoError || !document.isObject()) {
++            atlasError(QString(), "Invalid JSON request");
++            continue;
++        }
++        const QJsonObject request = document.object();
++        const QString requestId = request.value("request_id").toString();
++        if (request.value("type").toString() != "generate" ||
++            request.value("protocol_version").toInt() != 2 || requestId.isEmpty()) {
++            atlasError(requestId, "Unsupported request or protocol version");
++            continue;
++        }
++        const QString input = request.value("albedo_path").toString();
++        const QString staging = request.value("staging_dir").toString();
++        if (!QFileInfo(input).isAbsolute() || !QFileInfo(staging).isAbsolute() ||
++            !QFileInfo(input).isFile() || !QDir(staging).exists()) {
++            atlasError(requestId, "Input file and staging directory must exist at absolute paths");
++            continue;
++        }
++        const QJsonValue presetValue = request.value("preset");
++        const QJsonObject preset = presetValue.toObject();
++        const double relief = preset.value("relief_strength").toDouble(-1);
++        const double roughness = preset.value("roughness_noise_depth").toDouble(-1);
++        const double metallic = preset.value("metallic_noise_depth").toDouble(-1);
++        if (!presetValue.isObject() || preset.value("name").toString() != "atlas_v1" ||
++            preset.size() != 4 || !preset.value("relief_strength").isDouble() ||
++            !preset.value("roughness_noise_depth").isDouble() ||
++            !preset.value("metallic_noise_depth").isDouble() ||
++            !std::isfinite(relief) || relief < 0.1 || relief > 5.0 ||
++            !std::isfinite(roughness) || roughness < 0.0 || roughness > 1.0 ||
++            !std::isfinite(metallic) || metallic < 0.0 || metallic > 1.0) {
++            atlasError(requestId, "Invalid atlas_v1 AwesomeBump preset values");
++            continue;
++        }
++        const QJsonValue channelsValue = request.value("channels");
++        const QStringList permitted = {"height", "roughness", "normal", "metallic"};
++        QStringList channels;
++        if (!channelsValue.isArray()) {
++            atlasError(requestId, "Channels must be an array");
++            continue;
++        }
++        bool invalidChannel = false;
++        for (const QJsonValue &item : channelsValue.toArray()) {
++            const QString channel = item.toString();
++            if (!item.isString() || !permitted.contains(channel) || channels.contains(channel)) {
++                invalidChannel = true;
++                break;
++            }
++            channels << channel;
++        }
++        if (invalidChannel || channels.isEmpty()) {
++            atlasError(requestId, "Channels must be a nonempty unique list of supported maps");
++            continue;
++        }
++        error.clear();
++        if (!window.atlasGenerate(input, staging, channels,
++                                  float(relief), float(roughness), float(metallic), &error)) {
++            atlasError(requestId, error);
++            continue;
++        }
++        QJsonObject files;
++        for (const QString &channel : channels)
++            files[channel] = QDir(staging).absoluteFilePath(channel + ".png");
++        QJsonObject response;
++        response["type"] = "result";
++        response["protocol_version"] = 2;
++        response["request_id"] = requestId;
++        response["files"] = files;
++        atlasReply(response);
++    }
++    return 0;
++}
++
+ int main(int argc, char *argv[])
+ {
+     QApplication app(argc, argv);
+@@ -218,6 +338,8 @@ int main(int argc, char *argv[])
+ 
+     regABSliderDelegates();
+     regABColorDelegates();
++    if (argc == 2 && QString::fromLocal8Bit(argv[1]) == "--atlas-worker")
++        return atlasWorker();
+ 
+ //    qInstallMessageHandler(customMessageHandler);
+ 
+diff --git a/Sources/mainwindow.cpp b/Sources/mainwindow.cpp
+index 25eb01e..26fc398 100644
+--- a/Sources/mainwindow.cpp
++++ b/Sources/mainwindow.cpp
+@@ -29,6 +29,7 @@ MainWindow::MainWindow(QWidget *parent) :
+     recentMeshDir               = NULL;
+     bSaveCheckedImages          = false;
+     bSaveCompressedFormImages   = false;
++    atlasInitialized            = false;
+     FormImageProp::recentDir    = &recentDir;
+     GLWidget::recentMeshDir     = &recentMeshDir;
+     abSettings                  = new QtnPropertySetAwesomeBump(this);
+@@ -1424,6 +1425,81 @@ void MainWindow::runBatch(){
+ 
+ }
+ 
++bool MainWindow::atlasInitialize(QString *error){
++    if (atlasInitialized) return true;
++    if (!glImage->initializeForAtlas()) {
++        *error = "AwesomeBump could not initialize its OpenGL processor";
++        return false;
++    }
++    atlasInitialized = true;
++    return true;
++}
++
++bool MainWindow::atlasGenerate(const QString &inputPath, const QString &outputDir,
++                               const QStringList &channels, float reliefStrength,
++                               float roughnessDepth, float metallicDepth, QString *error){
++    const QImage source(inputPath);
++    if (source.isNull() || !QDir(outputDir).exists() || channels.isEmpty()) {
++        *error = "Input image or output folder is unavailable";
++        return false;
++    }
++    if (!atlasInitialize(error)) return false;
++    if (!diffuseImageProp->loadFile(inputPath)) {
++        *error = "AwesomeBump could not load the input image";
++        return false;
++    }
++    diffuseImageProp->imageProp.properties->BaseMapToOthers.LevelSmall.Amplitude = -reliefStrength;
++    roughnessImageProp->imageProp.properties->RMFilter.Filter = COLOR_FILTER::Noise;
++    roughnessImageProp->imageProp.properties->RMFilter.NoiseFilter.Depth = roughnessDepth;
++    metallicImageProp->imageProp.properties->RMFilter.Filter = COLOR_FILTER::Noise;
++    metallicImageProp->imageProp.properties->RMFilter.NoiseFilter.Depth = metallicDepth;
++    glImage->makeCurrent();
++    FormImageProp *forms[] = {
++        diffuseImageProp, normalImageProp, specularImageProp, heightImageProp,
++        occlusionImageProp, roughnessImageProp, metallicImageProp,
++    };
++    for (FormImageProp *form : forms) {
++        FBOImageProporties *property = form->getImageProporties();
++        if (!property->fbo || property->fbo->size() != source.size()) {
++            property->resizeFBO(source.width(), source.height());
++        }
++    }
++    glImage->setActiveImage(diffuseImageProp->getImageProporties());
++    glImage->setConversionType(CONVERT_FROM_D_TO_O);
++    glImage->render();
++    for (FormImageProp *form : forms) {
++        glImage->setActiveImage(form->getImageProporties());
++        glImage->render();
++    }
++    struct Output { const char *name; FormImageProp *form; };
++    const Output outputs[] = {
++        {"height", heightImageProp},
++        {"roughness", roughnessImageProp},
++        {"normal", normalImageProp},
++        {"metallic", metallicImageProp},
++    };
++    for (const Output &output : outputs) {
++        if (!channels.contains(output.name)) continue;
++        FBOImageProporties *property = output.form->getImageProporties();
++        if (!property->fbo) {
++            *error = QString("AwesomeBump did not create %1").arg(output.name);
++            return false;
++        }
++        QImage image = property->getImage();
++        if (image.size() != source.size() || image.isNull()) {
++            *error = QString("AwesomeBump returned invalid %1 dimensions: %2x%3, expected %4x%5")
++                .arg(output.name).arg(image.width()).arg(image.height())
++                .arg(source.width()).arg(source.height());
++            return false;
++        }
++        if (!image.save(QDir(outputDir).filePath(QString(output.name) + ".png"), "PNG")) {
++            *error = QString("Cannot save %1 output").arg(output.name);
++            return false;
++        }
++    }
++    return true;
++}
++
+ 
+ void MainWindow::randomizeAngles(){
+     FBOImageProporties::seamlessRandomTiling.randomize();
+diff --git a/Sources/mainwindow.h b/Sources/mainwindow.h
+index 3f5a594..a9602a7 100644
+--- a/Sources/mainwindow.h
++++ b/Sources/mainwindow.h
+@@ -8,6 +8,7 @@
+ #include <QDropEvent>
+ 
+ #include <QDir>
++#include <QStringList>
+ 
+ #include "CommonObjects.h"
+ 
+@@ -37,6 +38,10 @@ public:
+ 
+     QSize sizeHint() const;
+     ~MainWindow();
++    bool atlasInitialize(QString *error);
++    bool atlasGenerate(const QString &inputPath, const QString &outputDir,
++                       const QStringList &channels, float reliefStrength,
++                       float roughnessDepth, float metallicDepth, QString *error);
+ 
+ protected:
+ 
+@@ -153,6 +158,7 @@ private:
+     
+     bool bSaveCheckedImages;
+     bool bSaveCompressedFormImages;
++    bool atlasInitialized;
+ 
+     QDir recentDir;
+     QDir recentMeshDir; // path to last loaded OBJ Mesh folder
