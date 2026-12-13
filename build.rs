@@ -4,7 +4,7 @@ use std::path::PathBuf;
 use std::process::Command;
 
 fn main() {
-    println!("cargo:rerun-if-changed=AtlasChonker.ico");
+    println!("cargo:rerun-if-changed=PatchStitch.ico");
     println!("cargo:rerun-if-env-changed=RC");
     println!("cargo:rerun-if-env-changed=PATH");
     let target = env::var("TARGET").unwrap_or_default();
@@ -43,7 +43,7 @@ fn main() {
     };
     let output = PathBuf::from(env::var_os("OUT_DIR").expect("Cargo OUT_DIR"));
     let icon = PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").expect("Cargo manifest directory"))
-        .join("AtlasChonker.ico");
+        .join("PatchStitch.ico");
     let icon_path = icon.to_string_lossy().replace('\\', "/");
     let script = output.join("atlas-icon.rc");
     let resource = output.join("atlas-icon.res");

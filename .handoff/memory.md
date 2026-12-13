@@ -5,6 +5,9 @@
 
 ## Decisions
 
+- 2026-12-13 (644c): Icon art now owner-attached stitched-patch design. `PatchStitch_1024.png` is a LANCZOS 4x upscale of the ico 256 frame - attached .ico tops out at 256, no native 1024 master. If owner supplies 1024+ master later, regenerate ico + 256 + preview from it.
+- 2026-12-13 (644c): Legacy name "AtlasChonker" fully replaced by "PatchStitch" in filenames and code (assets, build.rs icon refs, src/main.rs include_bytes). WHY: owner directive - single product name; legacy name intentionally preserved only in markdown docs (Constitution/*). Graph refreshed after rename.
+
 - 2026-12-13 (proposed, pending owner): Keep egui/eframe pinned at 0.33.3 for PS-001; no upgrade merely to obtain testing capability. PS-002 route choice deferred to owner: native `egui_inspection`/`egui_mcp` requires egui 0.35 (crosses two breaking releases: 0.33 Plugin trait, 0.34 Ui/Context + skrifa fonts); otherwise feature-gated adapter at 0.33.3 per GUI_Testing.md §1.
 
 - 2026-12-13 (ar9u): Agent CLI exit-code contract (GUI_Testing.md §7): 0 ok, 1 operation failure, 2 usage, 3 agent interface not compiled in. `--agent-session probe` is the cheap capability probe; feature builds use CARGO_TARGET_DIR=target/agent-testing; full gate = `scripts/agent-gate.sh`. WHY: blocked-testing incident (feature-less exe silently launched GUI under unbounded shell wait; feature-build errors returned exit 0).

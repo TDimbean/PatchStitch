@@ -2046,7 +2046,7 @@ impl eframe::App for Studio {
 }
 
 fn icon() -> Option<egui::IconData> {
-    let image = image::load_from_memory(include_bytes!("../AtlasChonker_256.png"))
+    let image = image::load_from_memory(include_bytes!("../PatchStitch_256.png"))
         .ok()?
         .to_rgba8();
     Some(egui::IconData {
