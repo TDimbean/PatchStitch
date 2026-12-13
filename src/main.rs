@@ -1,5 +1,7 @@
 #![cfg_attr(all(target_os = "windows", not(test)), windows_subsystem = "windows")]
 
+#[cfg(feature = "agent-testing")]
+mod agent;
 mod ai;
 mod ai_integrity;
 mod ai_runtime_install;
@@ -709,96 +711,95 @@ impl Studio {
             }
         }
     }
-    fn top_bar(&mut self, ctx: &egui::Context) {
-        egui::TopBottomPanel::top("top_bar")
-            .exact_height(56.0)
-            .show(ctx, |ui| {
-                ui.horizontal_centered(|ui| {
-                    ui.add_space(12.0);
-                    ui.label(
-                        RichText::new("ATLAS  /  STUDIO")
-                            .size(17.0)
-                            .strong()
-                            .color(Color32::from_rgb(240, 185, 83)),
-                    );
-                    ui.separator();
-                    let title = self
-                        .project_path
-                        .as_ref()
-                        .and_then(|p| p.file_name())
-                        .map(|x| x.to_string_lossy().to_string())
-                        .unwrap_or_else(|| "New project".into());
-                    ui.label(format!(
-                        "{}{}",
-                        title,
-                        if self.unsaved { "  •" } else { "" }
-                    ));
-                    ui.add_space(16.0);
-                    if ui
-                        .add_enabled(self.job.is_none(), egui::Button::new("New"))
-                        .clicked()
-                    {
-                        if self.unsaved {
-                            self.pending_action = Some(PendingAction::New);
-                        } else {
-                            self.reset_new_project();
-                        }
+    fn top_bar(&mut self, ui: &mut egui::Ui) {
+        egui::Panel::top("top_bar").exact_size(56.0).show(ui, |ui| {
+            ui.horizontal_centered(|ui| {
+                ui.add_space(12.0);
+                ui.label(
+                    RichText::new("ATLAS  /  STUDIO")
+                        .size(17.0)
+                        .strong()
+                        .color(Color32::from_rgb(240, 185, 83)),
+                );
+                ui.separator();
+                let title = self
+                    .project_path
+                    .as_ref()
+                    .and_then(|p| p.file_name())
+                    .map(|x| x.to_string_lossy().to_string())
+                    .unwrap_or_else(|| "New project".into());
+                ui.label(format!(
+                    "{}{}",
+                    title,
+                    if self.unsaved { "  •" } else { "" }
+                ));
+                ui.add_space(16.0);
+                if ui
+                    .add_enabled(self.job.is_none(), egui::Button::new("New"))
+                    .clicked()
+                {
+                    if self.unsaved {
+                        self.pending_action = Some(PendingAction::New);
+                    } else {
+                        self.reset_new_project();
                     }
-                    if ui
-                        .add_enabled(self.job.is_none(), egui::Button::new("Open"))
-                        .clicked()
-                    {
-                        if self.unsaved {
-                            self.pending_action = Some(PendingAction::Open);
-                        } else {
-                            self.open();
-                        }
+                }
+                if ui
+                    .add_enabled(self.job.is_none(), egui::Button::new("Open"))
+                    .clicked()
+                {
+                    if self.unsaved {
+                        self.pending_action = Some(PendingAction::Open);
+                    } else {
+                        self.open();
                     }
-                    ui.separator();
-                    if ui
-                        .add_enabled(
-                            self.job.is_none() && self.history_index > 0,
-                            egui::Button::new("Undo"),
-                        )
-                        .on_hover_text("Undo project edit · Ctrl+Z")
-                        .clicked()
-                    {
-                        self.undo();
+                }
+                ui.separator();
+                if ui
+                    .add_enabled(
+                        self.job.is_none() && self.history_index > 0,
+                        egui::Button::new("Undo"),
+                    )
+                    .on_hover_text("Undo project edit · Ctrl+Z")
+                    .clicked()
+                {
+                    self.undo();
+                }
+                if ui
+                    .add_enabled(
+                        self.job.is_none() && self.history_index + 1 < self.history.len(),
+                        egui::Button::new("Redo"),
+                    )
+                    .on_hover_text("Redo project edit · Ctrl+Y / Ctrl+Shift+Z")
+                    .clicked()
+                {
+                    self.redo();
+                }
+                ui.separator();
+                if ui.button("Save").clicked() {
+                    self.save(false);
+                }
+                if ui.button("Save as").clicked() {
+                    self.save(true);
+                }
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    if ui.button("Help").clicked() {
+                        self.show_help = !self.show_help;
                     }
-                    if ui
-                        .add_enabled(
-                            self.job.is_none() && self.history_index + 1 < self.history.len(),
-                            egui::Button::new("Redo"),
-                        )
-                        .on_hover_text("Redo project edit · Ctrl+Y / Ctrl+Shift+Z")
-                        .clicked()
-                    {
-                        self.redo();
+                    if ui.button("Upscaling settings").clicked() {
+                        self.show_ai_settings = !self.show_ai_settings;
                     }
-                    ui.separator();
-                    if ui.button("Save").clicked() {
-                        self.save(false);
-                    }
-                    if ui.button("Save as").clicked() {
-                        self.save(true);
-                    }
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        if ui.button("Help").clicked() {
-                            self.show_help = !self.show_help;
-                        }
-                        if ui.button("Upscaling settings").clicked() {
-                            self.show_ai_settings = !self.show_ai_settings;
-                        }
-                    });
                 });
             });
+        });
     }
-    fn materials_panel(&mut self, ctx: &egui::Context) {
-        egui::SidePanel::left("materials")
+    fn materials_panel(&mut self, ui: &mut egui::Ui) {
+        let ctx = &ui.ctx().clone();
+        egui::Panel::left("materials")
             .resizable(true)
-            .default_width(255.0)
-            .min_width(190.0)
-            .show(ctx, |ui| {
+            .default_size(255.0)
+            .min_size(190.0)
+            .show(ui, |ui| {
                 ui.add_space(8.0);
                 ui.heading("Materials");
                 ui.label(
@@ -871,12 +872,13 @@ impl Studio {
                 });
             });
     }
-    fn inspector(&mut self, ctx: &egui::Context) {
-        egui::SidePanel::right("inspector")
+    fn inspector(&mut self, ui: &mut egui::Ui) {
+        let ctx = &ui.ctx().clone();
+        egui::Panel::right("inspector")
             .resizable(true)
-            .default_width(330.0)
-            .min_width(270.0)
-            .show(ctx, |ui| {
+            .default_size(330.0)
+            .min_size(270.0)
+            .show(ui, |ui| {
                 ui.add_space(8.0);
                 ui.heading("Inspector");
                 let Some(id) = self.selected_id else {
@@ -1224,8 +1226,9 @@ impl Studio {
                 }
             });
     }
-    fn preview(&mut self, ctx: &egui::Context) {
-        egui::CentralPanel::default().show(ctx, |ui| {
+    fn preview(&mut self, ui: &mut egui::Ui) {
+        let ctx = &ui.ctx().clone();
+        egui::CentralPanel::default().show(ui, |ui| {
             ui.horizontal(|ui| {
                 ui.heading("Atlas preview");
                 let previous_mode = self.preview_mode;
@@ -1339,7 +1342,7 @@ impl Studio {
             }
             let mut scale = self.preview_scale.unwrap_or(fit_scale);
             if response.hovered() {
-                let scroll = ctx.input(|input| input.raw_scroll_delta.y);
+                let scroll = ctx.input(|input| input.smooth_scroll_delta.y);
                 if scroll.abs() > f32::EPSILON {
                     let new_scale = (scale * (scroll * 0.0015).exp())
                         .clamp(fit_scale * 0.1, 16.0 / ctx.pixels_per_point());
@@ -1516,10 +1519,10 @@ impl Studio {
             }
         });
     }
-    fn controls(&mut self, ctx: &egui::Context) {
-        egui::TopBottomPanel::bottom("controls")
-            .min_height(178.0)
-            .show(ctx, |ui| {
+    fn controls(&mut self, ui: &mut egui::Ui) {
+        egui::Panel::bottom("controls")
+            .min_size(178.0)
+            .show(ui, |ui| {
                 ui.add_space(8.0);
                 ui.horizontal(|ui| {
                     ui.label("Atlas name");
@@ -1828,12 +1831,13 @@ impl Studio {
 }
 
 impl eframe::App for Studio {
-    fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        let ctx = &ui.ctx().clone();
         self.poll_job(ctx);
         self.poll_preview(ctx);
         self.poll_ai_model_download(ctx);
         self.poll_ai_runtime_install(ctx);
-        if !ctx.wants_keyboard_input() {
+        if !ctx.egui_wants_keyboard_input() {
             let shortcut = ctx.input(|input| {
                 if !input.modifiers.command {
                     None
@@ -1861,15 +1865,15 @@ impl eframe::App for Studio {
                 .collect::<Vec<_>>()
         });
         self.pending_drop = dropped;
-        self.top_bar(ctx);
-        self.controls(ctx);
-        self.materials_panel(ctx);
-        self.inspector(ctx);
+        self.top_bar(ui);
+        self.controls(ui);
+        self.materials_panel(ui);
+        self.inspector(ui);
         if !self.pending_drop.is_empty() {
             let paths = std::mem::take(&mut self.pending_drop);
             self.add_paths(paths);
         }
-        self.preview(ctx);
+        self.preview(ui);
         if self.show_help {
             egui::Window::new("About Material Atlas Studio").open(&mut self.show_help).show(ctx, |ui| {
                 ui.label("Import Albedo images, attach any selected PBR map sources, optimize, then generate.");
@@ -2053,6 +2057,25 @@ fn icon() -> Option<egui::IconData> {
 }
 
 fn main() -> eframe::Result {
+    // Agent-session CLI must never fall through to the GUI. Any mention of
+    // `--agent-session` is handled (feature build) or rejected (ordinary
+    // build) with a contractual exit code before any window exists.
+    // See Constitution/GUI_Testing.md §7.
+    #[cfg(feature = "agent-testing")]
+    if let Some(code) = agent::cli_maybe() {
+        std::process::exit(code);
+    }
+    #[cfg(not(feature = "agent-testing"))]
+    if std::env::args().skip(1).any(|a| a == "--agent-session") {
+        eprintln!(
+            "error: this executable was built without the `agent-testing` feature; \
+             agent session commands are unavailable. Rebuild with \
+             `cargo build --features agent-testing` into the dedicated target \
+             directory (see scripts/agent-gate.sh) and verify with \
+             `--agent-session probe`."
+        );
+        std::process::exit(3);
+    }
     let mut viewport = egui::ViewportBuilder::default()
         .with_title("Material Atlas Studio")
         .with_inner_size([1440.0, 850.0])

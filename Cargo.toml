@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-eframe = { version = "0.33", default-features = false, features = ["default_fonts", "glow", "x11", "wayland"] }
+eframe = { version = "0.35", default-features = false, features = ["default_fonts", "glow", "x11", "wayland"] }
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "bmp", "webp", "tiff"] }
 avif-decode = "3.0"
 zenavif-parse = { version = "0.6.2", default-features = false }
@@ -17,6 +17,15 @@ url = "2.5"
 flate2 = "1"
 tar = { version = "=0.4.46", default-features = false }
 zip = { version = "=6.0.0", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+egui_inspection = { version = "0.35", optional = true }
+
+[features]
+# Development-only GUI testing instrumentation (Constitution/GUI_Testing.md §2).
+# Production/default builds MUST NOT enable this: no inspection endpoint, no test hooks.
+agent-testing = ["dep:egui_inspection", "eframe/inspection"]
+
+[dev-dependencies]
+egui_kittest = "0.35"
 
 [profile.release]
 strip = true

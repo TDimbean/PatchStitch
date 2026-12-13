@@ -5,4 +5,9 @@
 __pycache__/
 *.atlasproj.tmp
 .atlas-studio-*.tmp
+*.emeal.bak
 
+# Harness scratch + retained test evidence (Constitution/GUI_Testing.md §3)
+unsloth-tmp/
+graphify-out/
+tests/
